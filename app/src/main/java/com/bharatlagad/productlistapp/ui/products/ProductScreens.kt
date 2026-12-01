@@ -62,6 +62,8 @@ import coil.compose.AsyncImage
 import coil.compose.SubcomposeAsyncImage
 import com.bharatlagad.productlistapp.domain.model.Product
 import com.bharatlagad.productlistapp.domain.model.ProductReview
+import com.bharatlagad.productlistapp.ui.cart.CartScreen
+import com.bharatlagad.productlistapp.ui.cart.CartViewModel
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -75,12 +77,14 @@ private val Star = Color(0xFFE5A83B)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ProductsApp(viewModel: ProductsViewModel) {
+fun ProductsApp(viewModel: ProductsViewModel, cartViewModel: CartViewModel) {
     val state by viewModel.uiState.collectAsState()
+    val cart by cartViewModel.cart.collectAsState()
     var selectedProductId by rememberSaveable { mutableIntStateOf(-1) }
+    var showingCart by rememberSaveable { mutableStateOf(false) }
     val selectedProduct = state.products.firstOrNull { it.id == selectedProductId }
-    BackHandler(enabled = selectedProductId != -1) {
-        selectedProductId = -1
+    BackHandler(enabled = showingCart || selectedProductId != -1) {
+        if (showingCart) showingCart = false else selectedProductId = -1
     }
 
     Scaffold(
@@ -91,14 +95,14 @@ fun ProductsApp(viewModel: ProductsViewModel) {
                 title = {
                     Column {
                         Text(
-                            text = if (selectedProduct == null) "PRODUCTS" else "PRODUCT DETAILS",
+                            text = when { showingCart -> "YOUR CART"; selectedProduct != null -> "PRODUCT DETAILS"; else -> "PRODUCTS" },
                             style = MaterialTheme.typography.labelSmall,
                             color = Leaf,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 1.6.sp
                         )
                         Text(
-                            text = selectedProduct?.title ?: "The Good Things",
+                            text = when { showingCart -> "The Good Things"; else -> selectedProduct?.title ?: "The Good Things" },
                             style = MaterialTheme.typography.titleLarge,
                             color = Ink,
                             maxLines = 1,
@@ -107,21 +111,36 @@ fun ProductsApp(viewModel: ProductsViewModel) {
                     }
                 },
                 navigationIcon = {
-                    if (selectedProductId != -1) {
-                        IconButton(onClick = { selectedProductId = -1 }) {
+                    if (showingCart || selectedProductId != -1) {
+                        IconButton(onClick = { if (showingCart) showingCart = false else selectedProductId = -1 }) {
                             Text("‹", fontSize = 34.sp, color = Ink, lineHeight = 34.sp)
                         }
+                    }
+                },
+                actions = {
+                    androidx.compose.material3.TextButton(onClick = { showingCart = true; selectedProductId = -1 }) {
+                        Text("Cart · ${cart.totalUnits}", color = Leaf, fontWeight = FontWeight.SemiBold)
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Canvas)
             )
         }
     ) { innerPadding ->
-        if (selectedProductId != -1 && selectedProduct != null) {
+        if (showingCart) {
+            CartScreen(
+                summary = cart,
+                onIncrement = cartViewModel::increment,
+                onDecrement = cartViewModel::decrement,
+                onRemove = cartViewModel::remove,
+                onBrowseProducts = { showingCart = false },
+                modifier = Modifier.padding(innerPadding)
+            )
+        } else if (selectedProductId != -1 && selectedProduct != null) {
             ProductDetailScreen(
                 product = selectedProduct,
                 modifier = Modifier.padding(innerPadding),
-                onBack = { selectedProductId = -1 }
+                onBack = { selectedProductId = -1 },
+                onAddToCart = cartViewModel::add
             )
         } else {
             ProductListScreen(
@@ -387,7 +406,8 @@ private fun ProductCard(product: Product, onClick: () -> Unit) {
 private fun ProductDetailScreen(
     product: Product,
     modifier: Modifier = Modifier,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onAddToCart: (Product) -> Unit
 ) {
     var photoIndex by rememberSaveable(product.id) { mutableIntStateOf(0) }
     val gallery = product.gallery
@@ -540,13 +560,18 @@ private fun ProductDetailScreen(
         }
 
         item {
-            Button(
-                onClick = onBack,
-                modifier = Modifier.fillMaxWidth().height(54.dp),
-                shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Leaf)
-            ) {
-                Text("Back to the collection", fontWeight = FontWeight.SemiBold)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(
+                    onClick = { onAddToCart(product) },
+                    modifier = Modifier.fillMaxWidth().height(54.dp),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Leaf)
+                ) {
+                    Text("Add to cart · ${product.discountedPrice.asPrice()}", fontWeight = FontWeight.SemiBold)
+                }
+                androidx.compose.material3.TextButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) {
+                    Text("Back to the collection", color = Leaf, fontWeight = FontWeight.SemiBold)
+                }
             }
         }
     }
