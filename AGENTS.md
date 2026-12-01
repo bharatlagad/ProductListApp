@@ -1,5 +1,38 @@
 # Repository Guidelines
 
+## Project Tech Stack
+- Android
+- Kotlin
+- Compose
+- Hilt
+- Retrofit
+- Room Database
+- JUnit
+- MockK
+- Turbine
+
+## App Clean Architecture
+Presentation layer:
+- ViewModels
+- Compose UI
+- Navigation
+- Compose previews
+- Unit tests
+- Integration tests
+- UIAction/UIState classes
+
+Domain layer:
+- Entity Model
+- UseCase
+- Repository
+
+Data layer:
+- ResponseDTO
+- APIService
+- RepositoryImpl
+- Hilt module
+- Room DAO/Entity/Database
+
 ## Project Structure & Module Organization
 
 This repository is a single-module Android application. App code lives in `app/src/main/java/com/bharatlagad/productlistapp`; the entry activity is `MainActivity.kt`, and shared Compose styling is in `ui/theme/`. Android manifests and resources are under `app/src/main/`. Host-side unit tests belong in `app/src/test/java/`, while device or emulator tests belong in `app/src/androidTest/java/`. Root and app build configuration use Kotlin DSL (`*.gradle.kts`); dependency versions are centralized in `gradle/libs.versions.toml`.

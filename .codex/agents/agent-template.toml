@@ -1,0 +1,6 @@
+name = "agent-name"
+description = "Describe the agent's focused responsibility."
+developer_instructions = """
+Describe the tasks this agent should handle, the files or areas it owns,
+and the expected format for its findings or deliverables.
+"""
